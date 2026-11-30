@@ -60,6 +60,44 @@ namespace {
 
 }  // namespace
 
+TEST_CASE("prune.NCV=0 auto-sizing runs cleanly", "[ed_solver][integration]") {
+  // Pins that passing prune.NCV=0 flows through to EDLib auto-sizing (2*nev+3)
+  // without crashing; rc==0 and eigenvalues are present in the output.
+  green::params::params p("seet test prune0");
+  seet::define_parameters(p);
+  std::vector<std::string> args0 = {
+      "test_runner",
+      "--NSITES",           "2",
+      "--NSPINS",           "2",
+      "--siam.NORBITALS",   "1",
+      "--lanc.BETA",        "10.0",
+      "--lanc.NOMEGA",      "8",
+      "--lanc.NLANC",       "50",
+      "--solver.NEV",       "2",
+      "--prune.NCV",        "0",
+      "--storage.MAX_DIM",  "64",
+      "--storage.MAX_SIZE", "4096",
+      "--REAL_FREQ",        "0",
+      "--COMPUTE_SIGMA",    "1",
+      "--INPUT_FILE",       DATA_INPUT_PATH,
+      "--FREQ_FILE",        DATA_FREQ_PATH,
+      "--FREQ_PATH",        "fermi/wsample",
+      "--OUTPUT_FILE",      SIM_H5_PATH,
+  };
+  std::vector<char*> argv0;
+  argv0.reserve(args0.size());
+  for (auto& s : args0) argv0.push_back(const_cast<char*>(s.c_str()));
+  REQUIRE(p.parse(static_cast<int>(argv0.size()), argv0.data()));
+
+  int rc0 = seet::run(p);
+  REQUIRE(rc0 == 0);
+
+  green::h5pp::archive ar0(SIM_H5_PATH, "r");
+  int n_eigen0 = 0;
+  ar0["results/eigenvalues/N"] >> n_eigen0;
+  REQUIRE(n_eigen0 > 0);
+}
+
 TEST_CASE("ed_solver sim.h5 contents", "[ed_solver][integration]") {
   // Run the solver exactly once per test executable invocation, regardless
   // of how many Catch2 SECTIONs below re-enter the case body.

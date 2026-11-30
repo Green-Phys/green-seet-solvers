@@ -53,9 +53,9 @@ namespace seet {
       edlib::Parameters out;
       out.nsites                      = p["NSITES"].as<int>();
       out.nspins                      = p["NSPINS"].as<int>();
-      out.arpack_sector               = p["arpack.SECTOR"].as<bool>();
-      out.arpack_nev                  = p["arpack.NEV"].as<int>();
-      out.arpack_ncv                  = p["arpack.NCV"].as<int>();
+      out.arpack_sector               = p["solver.SECTOR"].as<bool>();
+      out.arpack_nev                  = p["solver.NEV"].as<int>();
+      out.arpack_ncv                  = p["solver.NCV"].as<int>();
       out.storage_max_dim             = p["storage.MAX_DIM"].as<std::size_t>();
       out.storage_max_size            = p["storage.MAX_SIZE"].as<std::size_t>();
       out.eigenvalues_only            = p["storage.EIGENVALUES_ONLY"].as<bool>();
@@ -240,7 +240,7 @@ namespace seet {
                        const SiamModelData& model_data) {
       edlib::Parameters p2 = make_edlib_parameters(p);
       p2.arpack_nev        = 1;
-      p2.arpack_ncv        = p["single.NCV"].as<int>();
+      p2.arpack_ncv        = p["prune.NCV"].as<int>();
       p2.eigenvalues_only  = true;
       p2.arpack_sector     = false;
 
@@ -360,9 +360,15 @@ namespace seet {
     p.define<std::string>("INPUT_FILE",     "HDF5 file with SIAM model data.", std::string("input.h5"));
     p.define<std::string>("OUTPUT_FILE",    "HDF5 file to write results into.", std::string("sim.h5"));
 
-    p.define<bool>("arpack.SECTOR",         "Restrict diagonalisation to sectors listed in input.h5.", false);
-    p.define<int> ("arpack.NEV",            "Number of eigenvalues per sector.", 2);
-    p.define<int> ("arpack.NCV",            "Number of ARPACK Lanczos vectors (0 = solver default).", 0);
+    p.define<bool>("solver.SECTOR,arpack.SECTOR",
+      "Production diag: restrict to the sectors listed in INPUT_FILE instead of "
+      "auto-selecting via the pruning sweep. Default false. [alias: arpack.SECTOR]", false);
+    p.define<int>("solver.NEV,arpack.NEV",
+      "Production diag: number of lowest eigenpairs (with eigenvectors) to compute "
+      "per surviving sector; feeds the Green's function. Default 2, >=1. [alias: arpack.NEV]", 2);
+    p.define<int>("solver.NCV,arpack.NCV",
+      "Production diag: Krylov subspace size (Arnoldi/Lanczos vectors). Must exceed "
+      "solver.NEV; larger = more robust, more memory. 0 = auto (2*NEV+3). [alias: arpack.NCV]", 0);
 
     p.define<std::size_t>("storage.MAX_DIM",  "Maximum CRS dimension.", std::size_t(5000));
     p.define<std::size_t>("storage.MAX_SIZE", "Maximum CRS non-zero count.", std::size_t(70000));
@@ -378,8 +384,10 @@ namespace seet {
 
     p.define<int>("siam.NORBITALS",            "Number of impurity orbitals.", 1);
 
-    p.define<int> ("single.NEV",  "Number of eigenvalues to find for single-EV calculations.", 1);
-    p.define<int> ("single.NCV",  "Number of convergent values for single-EV calculations.", 7);
+    p.define<int>("prune.NCV,single.NCV",
+      "Pruning sweep: Krylov subspace size for the NEV=1 ground-state solve run over "
+      "EVERY symmetry sector to pick survivors (Boltzmann cutoff). Large sectors need "
+      "a larger value to converge. 0 = auto (2*NEV+3). [alias: single.NCV]", 7);
 
     p.define<bool>("COMPUTE_SIGMA", "Compute Self-energy.", true);
     p.define<bool>("REAL_FREQ",     "Compute on real frequency grid.", false);

@@ -39,3 +39,9 @@ target_link_libraries(solver_check_test PRIVATE
     green_seet_ed_solver)
 
 catch_discover_tests(solver_check_test)
+
+add_executable(parameter_names_test parameter_names_test.cpp)
+target_link_libraries(parameter_names_test PRIVATE
+    Catch2::Catch2WithMain
+    green_seet_ed_solver)
+catch_discover_tests(parameter_names_test)

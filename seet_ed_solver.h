@@ -6,8 +6,11 @@
 namespace seet {
 
   /// Register every parameter the SEET ED impurity solver reads.
-  /// Parameter names match the legacy alpscore/input.h5 conventions so
-  /// existing INI files keep working.
+  /// Primary names: solver.SECTOR, solver.NEV, solver.NCV (production diag);
+  /// prune.NCV (ground-state sector-pruning sweep).
+  /// Legacy aliases kept for backward compatibility: arpack.SECTOR, arpack.NEV,
+  /// arpack.NCV (map to solver.*); single.NCV (maps to prune.NCV).
+  /// single.NEV has been removed.
   void define_parameters(green::params::params& p);
 
   /// Run the full SEET ED solve described by `p`:
