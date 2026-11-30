@@ -41,3 +41,6 @@ build*
 
 # debug information files
 *.dwo
+
+# Superpowers SDD scratch workspace
+.superpowers/
