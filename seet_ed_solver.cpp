@@ -361,8 +361,10 @@ namespace seet {
     p.define<std::string>("OUTPUT_FILE",    "HDF5 file to write results into.", std::string("sim.h5"));
 
     p.define<bool>("solver.SECTOR,arpack.SECTOR",
-      "Production diag: restrict to the sectors listed in INPUT_FILE instead of "
-      "auto-selecting via the pruning sweep. Default false. [alias: arpack.SECTOR]", false);
+      "If true, skip the automatic sector-pruning sweep and diagonalize ALL "
+      "symmetry sectors (no sector list is read from INPUT_FILE). If false "
+      "(default), the pruning sweep selects which sectors survive the Boltzmann "
+      "cutoff. [alias: arpack.SECTOR]", false);
     p.define<int>("solver.NEV,arpack.NEV",
       "Production diag: number of lowest eigenpairs (with eigenvectors) to compute "
       "per surviving sector; feeds the Green's function. Default 2, >=1. [alias: arpack.NEV]", 2);
