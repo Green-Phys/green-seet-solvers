@@ -64,10 +64,10 @@ Useful options:
 
 ## Usage
 
-Run with no recognized arguments to print the full parameter help:
+Print the full parameter help:
 
 ```sh
-./build/ed_solver
+./build/ed_solver --help
 ```
 
 Example invocation (NiO-style impurity, 2 impurity orbitals in an 8-site model):
@@ -77,8 +77,7 @@ ed_solver \
   --INPUT_FILE=ed.0.input.h5 --OUTPUT_FILE=out.h5 \
   --NSITES=8 --NSPINS=2 --siam.NORBITALS=2 \
   --solver.SECTOR=false --solver.NEV=8 --solver.NCV=20 \
-  --storage.ORBITAL_NUMBER=2 \
-  --lanc.NOMEGA=100 --lanc.BETA=100.0 \
+  --lanc.BETA=100.0 \
   --FREQ_FILE=1e4.h5 --FREQ_PATH=/fermi/ngrid
 ```
 
@@ -95,7 +94,7 @@ Most-used:
 | `siam.NORBITALS` | `1` | Number of impurity orbitals. |
 | `solver.NEV` | `2` | Eigenpairs per surviving sector (production diag). |
 | `solver.NCV` | `0` | Arnoldi/Lanczos vectors; `0` = auto (`2*NEV+3`). |
-| `solver.SECTOR` | `false` | If `true`, restrict to the sector list in `INPUT_FILE`; otherwise scan all sectors down to the Boltzmann cutoff. |
+| `solver.SECTOR` | `false` | If `true`, skip the pruning sweep and diagonalize all sectors; otherwise the sweep selects the sectors that survive the Boltzmann cutoff. |
 | `prune.NCV` | `7` | Arnoldi vectors for the `NEV=1` ground-state pruning sweep; `0` = auto. |
 
 Spectral / frequency grid:
@@ -103,17 +102,19 @@ Spectral / frequency grid:
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `lanc.BETA` | `10.0` | Inverse temperature. |
-| `lanc.NOMEGA` | `32` | Number of frequency points. |
+| `lanc.NOMEGA` | `32` | Number of real-frequency points; used only with `REAL_FREQ=true`. The Matsubara grid comes from `FREQ_FILE`. |
 | `lanc.BOLTZMANN_CUTOFF` | `1e-12` | Sector Boltzmann-weight cutoff. |
 | `lanc.NLANC` | `100` | Lanczos iterations for spectral functions. |
-| `lanc.EMIN` / `lanc.EMAX` | `-3.0` / `3.0` | Real-frequency bounds. |
+| `lanc.EMIN` / `lanc.EMAX` | `-3.0` / `3.0` | Real-frequency bounds; used only with `REAL_FREQ=true`. |
 | `COMPUTE_SIGMA` | `true` | Also compute the self-energy. |
-| `REAL_FREQ` | `false` | Evaluate on a real-frequency grid. |
+| `REAL_FREQ` | `false` | Also evaluate the Green's function on a real-frequency grid. |
 | `FREQ_FILE` | `1e5_112.hdf5` | HDF5 file with the sparse Matsubara index grid. |
 | `FREQ_PATH` | `fermi/wsample` | Path inside `FREQ_FILE` to the index grid. |
 
-Storage: `storage.MAX_DIM` (`5000`), `storage.MAX_SIZE` (`70000`),
-`storage.EIGENVALUES_ONLY` (`false`), `storage.ORBITAL_NUMBER` (`1`).
+Storage: leave `storage.EIGENVALUES_ONLY` at `false`. The Green's function needs
+the eigenvectors, so `ed_solver` stops with an error if it is `true`.
+`storage.MAX_DIM`, `storage.MAX_SIZE` and `storage.ORBITAL_NUMBER` are accepted
+but have no effect with the storage type `ed_solver` uses.
 
 ### Legacy parameter aliases
 
