@@ -1,0 +1,146 @@
+# green-seet-solvers
+
+[![GitHub license](https://img.shields.io/github/license/Green-Phys/green-seet-solvers?cacheSeconds=3600&color=informational&label=License)](./LICENSE.TXT)
+[![C++](https://img.shields.io/badge/C%2B%2B-17-blue)](https://en.cppreference.com/w/cpp/compiler_support/17)
+
+![build](https://github.com/Green-Phys/green-seet-solvers/actions/workflows/test.yaml/badge.svg)
+[![codecov](https://codecov.io/gh/Green-Phys/green-seet-solvers/graph/badge.svg)](https://codecov.io/gh/Green-Phys/green-seet-solvers)
+
+Exact-diagonalization (ED) impurity solver for the [Green](https://www.green-phys.org)
+Self-Energy Embedding Theory (SEET) workflow.
+
+It builds a single command-line program, **`ed_solver`**, that solves a
+single-impurity Anderson model (SIAM): it reads the impurity + bath model and a
+Matsubara frequency grid from HDF5, diagonalizes the Hamiltonian sector by
+sector, and writes the impurity Green's function (and, optionally, the
+self-energy) back to HDF5. In a SEET calculation the embedding driver
+(e.g. `green-mbpt`) calls this binary once per impurity problem.
+
+## How it works
+
+`ed_solver` runs in two phases (see `seet_ed_solver.cpp`):
+
+1. **Ground-state sector pruning** — a cheap `NEV=1` diagonalization of every
+   `(n↑, n↓)` symmetry sector to find which sectors survive the Boltzmann
+   cutoff. Controlled by `prune.NCV`.
+2. **Production diagonalization** — the surviving sectors are re-diagonalized for
+   `solver.NEV` eigenpairs each, and the Green's function / self-energy are
+   assembled from them.
+
+The eigenproblems are solved by the header-only
+[cpp-arnoldi](https://github.com/Q-solvers/cpp-arnoldi) Arnoldi/Lanczos solver,
+pulled in transitively through [EDLib](https://github.com/Green-Phys/EDLib).
+
+## Dependencies
+
+| Dependency | How it's obtained |
+|------------|-------------------|
+| C++17 compiler, CMake ≥ 3.18 | system |
+| Eigen3, BLAS, LAPACK, HDF5 | system (e.g. via spack) |
+| MPI | system, optional (`-DUSE_MPI=ON`) |
+| [EDLib](https://github.com/Green-Phys/EDLib) `@v3.0.0a-seet1` | `FetchContent` |
+| [cpp-arnoldi](https://github.com/Q-solvers/cpp-arnoldi) `@v0.1.1a` | `FetchContent` (via EDLib) |
+| [green-h5pp](https://github.com/Green-Phys/green-h5pp), [green-params](https://github.com/Green-Phys/green-params) | `FetchContent` (tracks `origin/main`) |
+
+EDLib is pinned to the Green-Phys fork tag `v3.0.0a-seet1`, which carries a
+`Storage::diag()` `nconv` clamp, and in turn pins cpp-arnoldi `v0.1.1a`. Together
+they fix a heap-overflow that could crash the pruning phase when a sector failed
+to converge within the iteration cap.
+
+## Building
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+cmake --install build --prefix <install-dir>   # installs bin/ed_solver
+```
+
+Useful options:
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `USE_MPI` | `OFF` | Build with MPI (`MPI_Init`/`Finalize` in `ed_solver`). |
+| `Build_Tests` | `OFF` | Build and register the ctest suite. |
+
+## Usage
+
+Run with no recognized arguments to print the full parameter help:
+
+```sh
+./build/ed_solver
+```
+
+Example invocation (NiO-style impurity, 2 impurity orbitals in an 8-site model):
+
+```sh
+ed_solver \
+  --INPUT_FILE=ed.0.input.h5 --OUTPUT_FILE=out.h5 \
+  --NSITES=8 --NSPINS=2 --siam.NORBITALS=2 \
+  --solver.SECTOR=false --solver.NEV=8 --solver.NCV=20 \
+  --storage.ORBITAL_NUMBER=2 \
+  --lanc.NOMEGA=100 --lanc.BETA=100.0 \
+  --FREQ_FILE=1e4.h5 --FREQ_PATH=/fermi/ngrid
+```
+
+## Parameters
+
+Most-used:
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `INPUT_FILE` | `input.h5` | HDF5 file with the SIAM model data. |
+| `OUTPUT_FILE` | `sim.h5` | HDF5 file to write results into. |
+| `NSITES` | `4` | Total number of orbitals (impurity + bath). |
+| `NSPINS` | `2` | Number of electron spins (must be 2). |
+| `siam.NORBITALS` | `1` | Number of impurity orbitals. |
+| `solver.NEV` | `2` | Eigenpairs per surviving sector (production diag). |
+| `solver.NCV` | `0` | Arnoldi/Lanczos vectors; `0` = auto (`2*NEV+3`). |
+| `solver.SECTOR` | `false` | If `true`, restrict to the sector list in `INPUT_FILE`; otherwise scan all sectors down to the Boltzmann cutoff. |
+| `prune.NCV` | `7` | Arnoldi vectors for the `NEV=1` ground-state pruning sweep; `0` = auto. |
+
+Spectral / frequency grid:
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `lanc.BETA` | `10.0` | Inverse temperature. |
+| `lanc.NOMEGA` | `32` | Number of frequency points. |
+| `lanc.BOLTZMANN_CUTOFF` | `1e-12` | Sector Boltzmann-weight cutoff. |
+| `lanc.NLANC` | `100` | Lanczos iterations for spectral functions. |
+| `lanc.EMIN` / `lanc.EMAX` | `-3.0` / `3.0` | Real-frequency bounds. |
+| `COMPUTE_SIGMA` | `true` | Also compute the self-energy. |
+| `REAL_FREQ` | `false` | Evaluate on a real-frequency grid. |
+| `FREQ_FILE` | `1e5_112.hdf5` | HDF5 file with the sparse Matsubara index grid. |
+| `FREQ_PATH` | `fermi/wsample` | Path inside `FREQ_FILE` to the index grid. |
+
+Storage: `storage.MAX_DIM` (`5000`), `storage.MAX_SIZE` (`70000`),
+`storage.EIGENVALUES_ONLY` (`false`), `storage.ORBITAL_NUMBER` (`1`).
+
+### Legacy parameter aliases
+
+Older input decks used `arpack.*`-style names. These still work as aliases and
+map to the current names (if both are given, the last one on the command line
+wins):
+
+| Legacy alias | Current name |
+|--------------|--------------|
+| `arpack.SECTOR` | `solver.SECTOR` |
+| `arpack.NEV` | `solver.NEV` |
+| `arpack.NCV` | `solver.NCV` |
+| `single.NCV` | `prune.NCV` |
+
+`single.NEV` has been removed (the pruning sweep always uses `NEV=1`).
+
+## Tests
+
+```sh
+cmake -S . -B build -DBuild_Tests=ON
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+The suite covers parameter naming/aliases and an end-to-end solve that checks the
+`OUTPUT_FILE` contents.
+
+## License
+
+MIT — see [LICENSE.TXT](LICENSE.TXT).
