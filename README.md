@@ -142,6 +142,25 @@ ctest --test-dir build --output-on-failure
 The suite covers parameter naming/aliases and an end-to-end solve that checks the
 `OUTPUT_FILE` contents.
 
+## Citation
+
+If you publish results obtained with `ed_solver`, please cite:
+
+- **Impurity solver:** EDLib, [Comput. Phys. Commun. 225, 128 (2018)](https://doi.org/10.1016/j.cpc.2017.12.016)
+
+If you use it in a SEET calculation, please also cite:
+
+- **SEET:** [New J. Phys. 19, 023047 (2017)](https://doi.org/10.1088/1367-2630/aa5d34)
+- **The weak-coupling method you combine it with:**
+  - GW: [Phys. Rev. B 96, 155106 (2017)](https://doi.org/10.1103/PhysRevB.96.155106)
+  - GF2, molecules: [J. Chem. Phys. 143, 241102 (2015)](https://doi.org/10.1063/1.4938562)
+  - GF2, periodic systems: [J. Chem. Theory Comput. 15, 229 (2019)](https://doi.org/10.1021/acs.jctc.8b00927)
+- **Green/WeakCoupling**, if it runs the weak-coupling or embedding part:
+  [Comput. Phys. Commun. 331, 110486 (2027)](https://doi.org/10.1016/j.cpc.2026.110486)
+
+The GREEN citation policy is maintained in
+[green-citations](https://github.com/Green-Phys/green-citations).
+
 ## License
 
 MIT — see [LICENSE.TXT](LICENSE.TXT).
