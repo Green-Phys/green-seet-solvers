@@ -59,7 +59,6 @@ namespace seet {
       out.storage_max_dim             = p["storage.MAX_DIM"].as<std::size_t>();
       out.storage_max_size            = p["storage.MAX_SIZE"].as<std::size_t>();
       out.eigenvalues_only            = p["storage.EIGENVALUES_ONLY"].as<bool>();
-      out.spinstorage_orbital_number  = p["storage.ORBITAL_NUMBER"].as<int>();
       out.lanc_nomega                 = p["lanc.NOMEGA"].as<int>();
       out.lanc_emin                   = p["lanc.EMIN"].as<double>();
       out.lanc_emax                   = p["lanc.EMAX"].as<double>();
@@ -375,7 +374,9 @@ namespace seet {
     p.define<std::size_t>("storage.MAX_DIM",  "Maximum CRS dimension.", std::size_t(5000));
     p.define<std::size_t>("storage.MAX_SIZE", "Maximum CRS non-zero count.", std::size_t(70000));
     p.define<bool>       ("storage.EIGENVALUES_ONLY", "Skip eigenvectors.", false);
-    p.define<int>        ("storage.ORBITAL_NUMBER",   "Spin-storage orbital block size.", 1);
+    // Accepted for backward compatibility but ignored: the storage sizes itself
+    // from NSITES/siam.NORBITALS, so this knob has no effect.
+    p.define<int>        ("storage.ORBITAL_NUMBER",   "Deprecated/ignored (kept for backward compatibility).", 1);
 
     p.define<int>   ("lanc.NOMEGA",            "Number of frequency points.", 32);
     p.define<double>("lanc.EMIN",              "Real-frequency lower bound.", -3.0);

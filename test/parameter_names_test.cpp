@@ -46,6 +46,13 @@ TEST_CASE("single.NEV is removed", "[params]") {
   CHECK_THROWS_AS(p["single.NEV"], green::params::params_notfound_error);
 }
 
+TEST_CASE("storage.ORBITAL_NUMBER is still accepted but ignored", "[params]") {
+  // Kept for backward compatibility: old input decks pass it; it must parse,
+  // even though ed_solver no longer reads it.
+  auto p = parse({"t","--storage.ORBITAL_NUMBER","2","--INPUT_FILE","x"});
+  CHECK(p["storage.ORBITAL_NUMBER"].as<int>() == 2);
+}
+
 TEST_CASE("new and legacy alias together: last wins", "[params]") {
   auto p = parse({"t","--solver.NEV","5","--arpack.NEV","7","--INPUT_FILE","x"});
   CHECK(p["solver.NEV"].as<int>() == 7);
