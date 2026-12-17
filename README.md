@@ -113,8 +113,9 @@ Spectral / frequency grid:
 
 Storage: leave `storage.EIGENVALUES_ONLY` at `false`. The Green's function needs
 the eigenvectors, so `ed_solver` stops with an error if it is `true`.
-`storage.MAX_DIM`, `storage.MAX_SIZE` and `storage.ORBITAL_NUMBER` are accepted
-but have no effect with the storage type `ed_solver` uses.
+`storage.MAX_DIM`, `storage.MAX_SIZE` and `storage.ORBITAL_NUMBER` are deprecated:
+they are still accepted, so existing input decks keep working, but `ed_solver`
+ignores them because the spin-resolved storage it uses sizes itself.
 
 ### Legacy parameter aliases
 

@@ -56,8 +56,6 @@ namespace seet {
       out.arpack_sector               = p["solver.SECTOR"].as<bool>();
       out.arpack_nev                  = p["solver.NEV"].as<int>();
       out.arpack_ncv                  = p["solver.NCV"].as<int>();
-      out.storage_max_dim             = p["storage.MAX_DIM"].as<std::size_t>();
-      out.storage_max_size            = p["storage.MAX_SIZE"].as<std::size_t>();
       out.eigenvalues_only            = p["storage.EIGENVALUES_ONLY"].as<bool>();
       out.lanc_nomega                 = p["lanc.NOMEGA"].as<int>();
       out.lanc_emin                   = p["lanc.EMIN"].as<double>();
@@ -371,8 +369,10 @@ namespace seet {
       "Production diag: Krylov subspace size (Arnoldi/Lanczos vectors). Must exceed "
       "solver.NEV; larger = more robust, more memory. 0 = auto (2*NEV+3). [alias: arpack.NCV]", 0);
 
-    p.define<std::size_t>("storage.MAX_DIM",  "Maximum CRS dimension.", std::size_t(5000));
-    p.define<std::size_t>("storage.MAX_SIZE", "Maximum CRS non-zero count.", std::size_t(70000));
+    // Accepted for backward compatibility but ignored: these bound the CRS/SOCRS
+    // storages only; the SpinResolvedStorage used here sizes itself from the sector.
+    p.define<std::size_t>("storage.MAX_DIM",  "Deprecated/ignored (kept for backward compatibility).", std::size_t(5000));
+    p.define<std::size_t>("storage.MAX_SIZE", "Deprecated/ignored (kept for backward compatibility).", std::size_t(70000));
     p.define<bool>       ("storage.EIGENVALUES_ONLY", "Skip eigenvectors.", false);
     // Accepted for backward compatibility but ignored: the storage sizes itself
     // from NSITES/siam.NORBITALS, so this knob has no effect.
